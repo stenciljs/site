@@ -572,11 +572,13 @@ The old `inputOptions.context`, `inputOptions.moduleContext`, and `outputOptions
 
 *default: `[]`*
 
-Directories to watch in watch mode, in addition to the project root and [`srcDir`](#srcdir). A change in one of them starts a rebuild:
+Directories to watch in watch mode, in addition to the project root and [`srcDir`](#srcdir). A change in one of them starts a rebuild. Relative paths resolve from the folder that contains `stencil.config.ts`:
 
 ```tsx
 watchExternalDirs: ['../design-tokens']
 ```
+
+To compile source from these directories as part of the project, see [Share Code in a Monorepo](../guides/distribution/monorepos.md).
 
 ## watchIgnoredRegex
 

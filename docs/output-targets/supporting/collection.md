@@ -24,6 +24,8 @@ outputTargets: [
 Formerly the `dist-collection` sub-output of `dist` in Stencil v4, now a first-class output target.
 :::
 
+Modules in your [`srcDir`](../../config/01-overview.md#srcdir) keep their paths relative to it. Modules outside `srcDir`, such as shared source in a monorepo, go under `_external/`. See [Share Code in a Monorepo](../../guides/distribution/monorepos.md#import-the-shared-source-directly).
+
 ## Config
 
 ### dir
