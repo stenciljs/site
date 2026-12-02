@@ -84,10 +84,10 @@ src/
     └── todo-list.tsx
 ```
 
-Below, the `todo-list` component will correctly load the `sunset.jpg` image from the `assets/` directory, using Stencil's [`getAssetPath()`](../guides/assets.md#getassetpath).
+Below, the `todo-list` component will correctly load the `sunset.jpg` image from the `assets/` directory, using Stencil's [`getAssetPath()`](../guides/distribution/assets.md#getassetpath).
 
 ```tsx
-import { Component, Prop, getAssetPath, h } from '@stencil/core';
+import { Component, Prop, getAssetPath } from '@stencil/core';
 
 @Component({
   tag: 'todo-list',
@@ -110,129 +110,153 @@ export class TodoList {
 In the example above, the following allows `todo-list` to display the provided asset:
 1. The `TodoList`'s `@Component()` decorator has the `assetsDirs` property, and lists the file's sibling directory, `assets/`.
    This will copy the `assets` directory over to the distribution directory.
-2. Stencil's [`getAssetPath()`](../guides/assets.md#getassetpath) is used to retrieve the path to the image to be used in the `<img>` tag
+2. Stencil's [`getAssetPath()`](../guides/distribution/assets.md#getassetpath) is used to retrieve the path to the image to be used in the `<img>` tag
 
-For more information on configuring assets, please see Stencil's [Assets Guide](../guides/assets.md)
+For more information on configuring assets, please see Stencil's [Assets Guide](../guides/distribution/assets.md)
 
 
-### formAssociated
+### encapsulation
 
 **Optional**
 
-**Type: `boolean`**
+**Type:**
+```tsx
+type Encapsulation =
+  | {
+      type: 'shadow';
+      mode?: 'open' | 'closed';
+      delegatesFocus?: boolean;
+      slotAssignment?: 'manual' | 'named';
+      clonable?: boolean;
+      serializable?: boolean;
+      referenceTarget?: string;
+    }
+  | { type: 'scoped'; patches?: ('all' | 'children' | 'clone' | 'insert')[] }
+  | { type: 'none'; patches?: ('all' | 'children' | 'clone' | 'insert')[] };
+```
 
-**Default: `false`**
+**Default: `{ type: 'none' }`**
 
-If `true` the component will be
-[form-associated](https://html.spec.whatwg.org/dev/custom-elements.html#form-associated-custom-element),
-allowing you to take advantage of the
-[`ElementInternals`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/attachInternals)
-API to enable your Stencil component to participate in forms.
+**Details:**<br/>
+`encapsulation` controls how a component's styles and DOM are isolated from the rest of the page. Stencil supports three encapsulation types:
 
-A minimal form-associated Stencil component could look like this:
+- `shadow`: uses the browser's native [Shadow DOM](./styling/01-overview.md#shadow). Styles and internal markup are fully isolated from the rest of the page.
+- `scoped`: uses [scoped CSS](./styling/01-overview.md#scoped). Stencil generates a unique class for your styles so they don't leak out, but the component's DOM stays in the light DOM and light-DOM styles can still leak in.
+- `none` (default): no style encapsulation. The component's markup and styles behave like any other element on the page.
 
+See [Component Archetypes](../concepts/component-archetypes.md) for when to use each.
+
+**Shadow DOM options** (`type: 'shadow'`):
+
+- `mode`: `'open'` (default) or `'closed'`. A closed shadow root can't be reached from `element.shadowRoot` outside the component.
+- `delegatesFocus`: [provides focus](https://developer.mozilla.org/en-US/docs/Web/API/ShadowRoot/delegatesFocus) to the first focusable element inside the component when a non-focusable part is clicked.
+- `slotAssignment`: `'manual'` enables [manual slot assignment](https://developer.mozilla.org/en-US/docs/Web/API/ShadowRoot/slotAssignment) (otherwise known as [imperative slot assignment](https://github.com/WICG/webcomponents/blob/gh-pages/proposals/Imperative-Shadow-DOM-Distribution-API.md)); `'named'` is the default DOM slotting behavior.
+- `clonable`: preserves the shadow root when the host is deep-cloned via [`Node.cloneNode(true)`](https://developer.mozilla.org/en-US/docs/Web/API/Node/cloneNode). Without it, cloning a shadow host produces an empty shell.
+- `serializable`: marks the shadow root serializable, so it's included when the host is serialized via [`Element.getHTML({ serializableShadowRoots: true })`](https://developer.mozilla.org/en-US/docs/Web/API/Element/getHTML).
+- `referenceTarget`: the `id` of an element inside the shadow root that ID references to the host are forwarded to. A `<label for>`, `aria-labelledby`, or `aria-describedby` that points at the host then applies to that element instead, so it gets the label, and clicking the label focuses it. Browser support is still limited: so far only Chromium-based browsers support it (see [`referenceTarget`](https://developer.mozilla.org/en-US/docs/Web/API/ShadowRoot/referenceTarget)). Other browsers ignore the option, so there the label and ARIA references don't reach the inner element. The `id` is set at build time, and server-rendered output includes it. To change it later, set `shadowRoot.referenceTarget`.
+
+**Scoped/none options** (`type: 'scoped'` or `type: 'none'`):
+
+- `patches`: which light-DOM slot patches Stencil applies to this component (`'all'`, `'children'`, `'clone'`, `'insert'`). Overrides the project-wide `compat.lightDomPatches` config setting for this component specifically.
+
+**Examples**:<br/>
 ```tsx
 import { Component } from '@stencil/core';
 
 @Component({
-  tag: 'form-associated',
-  formAssociated: true
+  tag: 'todo-list',
+  encapsulation: { type: 'shadow' },
 })
-export class FormAssociated {
+export class TodoList {
+  // implementation omitted
+}
+```
+
+```tsx title="Closed shadow root with delegated focus"
+@Component({
+  tag: 'todo-list',
+  encapsulation: { type: 'shadow', mode: 'closed', delegatesFocus: true },
+})
+export class TodoList {
+  // implementation omitted
+}
+```
+
+```tsx title="Forwarding a label to an inner input"
+@Component({
+  tag: 'my-input',
+  encapsulation: { type: 'shadow', referenceTarget: 'field' },
+})
+export class MyInput {
   render() {
-    return <span>form associated!</span>
+    return <input id="field" />;
   }
 }
 ```
 
-See the documentation for [form-associated components](./form-associated.md)
-for more info and examples.
+```html
+<!-- the label applies to the <input> inside my-input's shadow root -->
+<label for="name">Name</label>
+<my-input id="name"></my-input>
+```
 
-### scoped
+```tsx title="Scoped CSS"
+@Component({
+  tag: 'todo-list',
+  encapsulation: { type: 'scoped' },
+})
+export class TodoList {
+  // implementation omitted
+}
+```
+
+:::note
+Migrating from Stencil v4? `shadow: true` becomes `encapsulation: { type: 'shadow' }`, `scoped: true` becomes `encapsulation: { type: 'scoped' }`, and no encapsulation option becomes `encapsulation: { type: 'none' }` (or omit the property — `'none'` is the default). `formAssociated: true` is gone too — see the [`@AttachInternals()` decorator](./attach-internals.md), which sets it automatically. Run `stencil migrate --dry-run` to preview the automatic migration.
+:::
+
+### globalStyle
 
 **Optional**
 
-**Type: `boolean`**
-
-**Default: `false`**
+**Type: `string`**
 
 **Details:**<br/>
-If `true`, the component will use [scoped stylesheets](./styling.md#scoped-css).
-
-Scoped CSS is an alternative to using the native [shadow DOM](./styling.md#shadow-dom) style encapsulation.
-It appends a data attribute to your styles to make them unique and thereby scope them to your component.
-It does not, however, prevent styles from the light DOM from seeping into your component.
-
-To use the native [shadow DOM](./styling.md#shadow-dom), see the configuration for [`shadow`](#shadow).
-
-This option cannot be set to `true` if `shadow` is enabled.
+Inline CSS for the document, collected from the component at build time. It's the inline form of [`globalStyleUrl`](#globalstyleurl).
 
 **Example**:<br/>
 ```tsx
 import { Component } from '@stencil/core';
 
 @Component({
-  tag: 'todo-list',
-  scoped: true
+  tag: 'my-card',
+  globalStyle: 'my-card { display: block; min-height: 200px; }',
 })
-export class TodoList {
+export class MyCard {
   // implementation omitted
 }
 ```
 
-### shadow
+### globalStyleUrl
 
 **Optional**
 
-**Type: `boolean | { delegatesFocus?: boolean, slotAssignment?: 'manual' | 'named' }`**
-
-**Default: `false`**
+**Type: `string`**
 
 **Details:**<br/>
-If `true`, the component will use [native Shadow DOM encapsulation](./styling.md#shadow-dom).
-It will fall back to `scoped` if the browser does not support shadow-dom natively.
+A relative path to a stylesheet of document-level styles for this component. Unlike [`styleUrl`](#styleurl), these styles aren't scoped to the component: Stencil collects them at build time from every component that declares one, and adds them to your global stylesheet. Use them for styles that must apply before the component's JavaScript loads, such as its size, or for its host element and slotted content. They work with every `encapsulation` type.
 
-`delegatesFocus` is a property that [provides focus](https://developer.mozilla.org/en-US/docs/Web/API/ShadowRoot/delegatesFocus) to the first focusable entry in a component using Shadow DOM.
-If an object literal containing `delegatesFocus` is provided, the component will use [native Shadow DOM encapsulation](./styling.md#shadow-dom), regardless of the value assigned to `delegatesFocus`.
+See [Co-locating styles with a component](./styling/global-styles.md#co-locating-styles-with-a-component) for where the collected CSS ends up and how to place it yourself.
 
-When `delegatesFocus` is set to `true`, the component will have `delegatesFocus: true` added to its shadow DOM.
-
-When `delegatesFocus` is `true` and a non-focusable part of the component is clicked:
-- the first focusable part of the component is given focus
-- the component receives any available `focus` styling
-
-When `slotAssignment` is set to `'manual'` or `'named'`, the component will have `slotAssignment` added to its shadow DOM.
-
-`slotAssignment: 'manual'` enables [manual slot assignment](https://developer.mozilla.org/en-US/docs/Web/API/ShadowRoot/slotAssignment) (otherwise known as [imperative slot assignment](https://github.com/WICG/webcomponents/blob/gh-pages/proposals/Imperative-Shadow-DOM-Distribution-API.md)) for the component.
-
-If `shadow` is set to `false`, the component will not use native shadow DOM encapsulation.
-
-This option cannot be set to enabled if `scoped` is enabled.
-
-**Example 1**:<br/>
+**Example**:<br/>
 ```tsx
 import { Component } from '@stencil/core';
 
 @Component({
-  tag: 'todo-list',
-  shadow: true
+  tag: 'my-card',
+  styleUrl: 'my-card.css',
+  globalStyleUrl: 'my-card.global.css',
 })
-export class TodoList {
-  // implementation omitted
-}
-```
-
-**Example 2**:<br/>
-```tsx
-import { Component } from '@stencil/core';
-
-@Component({
-  tag: 'todo-list',
-  shadow: { 
-    delegatesFocus: true,
-  }
-})
-export class TodoList {
+export class MyCard {
   // implementation omitted
 }
 ```
@@ -324,7 +348,7 @@ export class TodoList {
 }
 ```
 
-Read more on styling modes in the Components [Styling](./styling.md#style-modes) section.
+Read more on styling modes in the Components [Styling](./styling/style-modes.md) section.
 
 ### styles
 
@@ -359,7 +383,7 @@ Components can be composed easily by adding the HTML tag to the JSX code. Since 
 Here's an example of using a component within another component:
 
 ```tsx
-import { Component, Prop, h } from '@stencil/core';
+import { Component, Prop } from '@stencil/core';
 
 @Component({
   tag: 'my-embedded-component'
@@ -376,7 +400,7 @@ export class MyEmbeddedComponent {
 ```
 
 ```tsx
-import { Component, h } from '@stencil/core';
+import { Component } from '@stencil/core';
 
 @Component({
   tag: 'my-parent-component'
@@ -397,4 +421,4 @@ The `my-parent-component` includes a reference to the `my-embedded-component` in
 
 ## Component Architecture Patterns
 
-Stencil supports advanced component architecture patterns including class inheritance and composition. Learn more about organizing component logic with controllers in the [Extends & Mixins](../guides/extends.md) guide.
+Stencil supports advanced component architecture patterns including class inheritance and composition. Learn more about organizing component logic with controllers in the [Mixins & Reactive Controllers](../guides/patterns/mixins-and-controllers.md) guide.
