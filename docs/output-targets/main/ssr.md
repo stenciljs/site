@@ -253,7 +253,7 @@ Also write a CommonJS build, as `index.cjs`.
 
 *default: `[]`*
 
-Module IDs to leave as imports instead of bundling into the module. `fs`, `path`, and `crypto` are always external.
+Module IDs to leave as imports instead of bundling into the module. Nothing is external by default, so the module runs in any runtime. Externalizing a Node.js built-in such as `fs` ties the module to Node.js.
 
 ### minify
 
