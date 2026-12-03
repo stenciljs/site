@@ -102,7 +102,7 @@ export const config: Config = {
 
 ## Node Polyfills
 
-Some dependencies import modules that are built into Node.js, such as `path` or `events`, which don't exist in a browser. When Stencil meets one, the build fails with:
+Some dependencies import modules that are built into Node.js, such as `path` or `events` (or `node:path`), which don't exist in a browser. When Stencil meets one, the build fails with:
 
 ```
 [ ERROR ]  Node Polyfills Required

@@ -177,7 +177,7 @@ A method that still takes three parameters compiles, and receives `undefined` fo
 
 ### Config
 
-- Remove `buildEs5` and any `extras.__deprecated__*` options. ES5 builds and their polyfills are gone, and v5 supports [browsers that implement ES2022](./support-policy.md#browser-support).
+- Remove `buildEs5`, `commonjs`, `validatePrimaryPackageOutputTarget` and any `extras.__deprecated__*` options (`stencil migrate` removes them for you). ES5 builds and their polyfills are gone, and v5 supports [browsers that implement ES2022](./support-policy.md#browser-support).
 - Remove the `testing` section.
 - If you use the `docs-custom-elements-manifest` output without setting `file`, the manifest now goes to `dist/custom-elements.json` instead of the project root. Delete the old `custom-elements.json` and update anything that read it, or set `file: 'custom-elements.json'` to keep it where it was. Stencil also sets the `customElements` field in your `package.json` to the manifest's path.
 - Add `{ type: 'docs-readme' }` to `outputTargets` if you rely on generated component readme files. They're no longer generated unless you ask for them.
@@ -189,6 +189,7 @@ A method that still takes three parameters compiles, and receives `undefined` fo
 ### Code That Uses Your Library
 
 - Remove calls to `applyPolyfills()`. The loader no longer exports it.
+- If components import Node.js built-ins such as `fs`, `path` or `crypto` and you build the `ssr` output, the build now fails with "Node Polyfills Required": they're no longer external by default. Keep them out of code that runs during SSR, or list them in the output's [`external`](../output-targets/main/ssr.md#external) if it only needs to run in Node.js.
 - If server code reads the result of the `ssr` output's `streamToString()` as a Node.js stream, update it: the function now returns a web `ReadableStream`. See [Server-Side Rendering](../output-targets/main/ssr.md).
 - Update imports of Stencil's internal packages:
 
