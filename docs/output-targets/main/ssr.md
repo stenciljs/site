@@ -74,7 +74,7 @@ The module exports three rendering functions:
 | Function | Returns | Use |
 |---|---|---|
 | `renderToString(html, options?)` | `Promise<SsrResults>` | Render an HTML string or document and serialize it. The rendered HTML is in `results.html`. |
-| `streamToString(html, options?)` | `ReadableStream<string>` | The same as `renderToString`, as a stream. |
+| `streamToString(html, options?)` | `ReadableStream<string>` | Given a string or document, the same as `renderToString`, as a stream. Given a stream, renders each component as soon as it arrives: see [Streaming](#streaming). |
 | `ssrDocument(doc, options?)` | `Promise<SsrResults>` | Render into an existing document without serializing it (`results.html` is `null`). Use this when your server already has a `Document` and serializes it itself. |
 
 `streamToString()` emits strings. To use it as a web `Response` body, encode it first:
@@ -112,7 +112,36 @@ async function onResponse(response: Response): Promise<Response> {
 }
 ```
 
-`renderToString()` needs the whole document, so run it on the complete response, not on streamed chunks.
+`renderToString()` needs the whole document, so it waits for the complete response. If the framework streams its response, pass the stream to `streamToString()` instead, so the browser gets the page as it's generated:
+
+```ts
+import { streamToString } from 'my-library/ssr';
+
+async function onResponse(response: Response): Promise<Response> {
+  if (!response.body || !response.headers.get('content-type')?.includes('text/html')) {
+    return response;
+  }
+  const body = streamToString(response.body).pipeThrough(new TextEncoderStream());
+  const headers = new Headers(response.headers);
+  // the rendered page is a different length
+  headers.delete('content-length');
+  return new Response(body, { status: response.status, headers });
+}
+```
+
+### Streaming
+
+Given a `ReadableStream` of text or UTF-8 bytes (such as a `Response` body), `streamToString()` sends markup outside your components on as it arrives. It holds each top-level component until its end tag arrives, then renders it and sends the result. A component that wraps the whole page holds everything until it ends, the same as `renderToString()`.
+
+Components completed by the same chunk of the input are rendered together, each inside copies of the elements it's nested in, so `closest()`, and attributes such as `lang` and `dir` on `<html>`, see the same values as in the full page. A component can't rely on reading its siblings, or anything else outside its ancestors.
+
+Compared with `renderToString()`:
+
+- A `scoped` component's styles are written once, before the first component rendered with them, rather than in `<head>`.
+- `title`, `canonicalUrl`, `removeScripts`, `fullDocument` and `reuseWindow` don't apply, since there's no whole document. `beforeSsr` and `afterSsr` run once for each render.
+- There's no single `SsrResults` object. Pass `onResults` to get each render's results, including its diagnostics: it's called once for each chunk of the input that completes a component, with `html` set to `null`. `httpStatus` and `title` don't apply.
+
+In Node.js, convert a `Readable` with `Readable.toWeb()` first.
 
 ### Define the Components Before the Framework Hydrates
 
@@ -313,6 +342,7 @@ Every rendering function accepts these options:
 | `removeAttributeQuotes` | Remove quotes from attribute values where possible. | `false` |
 | `removeBooleanAttributeQuotes` | Write boolean attributes as `hidden` instead of `hidden=""`. | `false` |
 | `removeEmptyAttributes` | Remove empty `class`, `dir`, `id`, `lang`, `name`, and `title` attributes. | `true` |
+| `onResults(results)` | `streamToString()` only. Called with the [results](#results) of each render. See [Streaming](#streaming). | |
 
 `beforeSsr` is one way to pass complex data to a component on the server; see [Complex Props](#complex-props):
 
@@ -356,12 +386,13 @@ const { html } = await renderToString('<my-card heading="Hi"></my-card>', {
 - Each distinct [`serializeShadowRoot`](#serializeshadowroot) value gets its own window.
 - Renders that share a window run one at a time. Calls you make concurrently wait for each other, so for parallel rendering, use several worker threads or processes.
 - [`setTagTransformer()`](#rendering) discards the reused windows, so later renders pick up the new tag names.
+- A stream passed to `streamToString()` always renders into a window of its own, reset between renders, so this option doesn't apply to it.
 
 Output is the same as without `reuseWindow`. It's worth turning on whenever you render many fragments or pages in one process, such as one call per component from a template helper.
 
 ## Results
 
-`renderToString()` and `ssrDocument()` resolve to an object that includes:
+`renderToString()` and `ssrDocument()` resolve to an object that includes (`streamToString()` passes it to `onResults`):
 
 | Property | Contents |
 |---|---|
