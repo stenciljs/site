@@ -102,7 +102,7 @@ outputTargets: [
 ]
 ```
 
-`loader.js` also exports `setRegistry`, `setTagTransformer`, `setNonce` and `setPlatformOptions`. With `autoStart: false`, call them before `start()`:
+`loader.js` also exports `setRegistry`, `setTagTransformer`, `getTagTransformer`, `setNonce` and `setPlatformOptions`. With `autoStart: false`, call them before `start()`:
 
 ```js
 import { setRegistry, start } from 'my-library/dist/standalone/loader.js';

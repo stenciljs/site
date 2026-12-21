@@ -91,7 +91,7 @@ export default {
 };
 ```
 
-The module also exports `setTagTransformer()`, for when components are registered under [transformed tag names](../../guides/distribution/tag-name-clashes/tag-transformation.md) on the client, so the server renders the same tags.
+The module also exports `setTagTransformer()`, for when components are registered under [transformed tag names](../../guides/distribution/tag-name-clashes/tag-transformation.md) on the client, so the server renders the same tags. `getTagTransformer()` returns the transformer that is set, so a new one can [compose with it](../../guides/distribution/tag-name-clashes/tag-transformation.md#composing-with-another-librarys-transformer).
 
 ## Using It in a Server Framework
 

@@ -12,10 +12,11 @@ Tag transformation registers your components under different tag names, so a sec
 
 ## `setTagTransformer` and `transformTag`
 
-Stencil has two utilities to manage dynamic tag names:
+Stencil has three utilities to manage dynamic tag names:
 
 1) `setTagTransformer` allows application developers (your component library consumers) to assign a tag transformer function.
 2) `transformTag` is mainly used *within* your component libraries - transforming any static string tag names using the tag transformer function assigned via `setTagTransformer` (Alternatively, you can auto apply `transformTag` to all tag names via the [`compat.additionalTagTransformers` config option](#compatadditionaltagtransformers).)
+3) `getTagTransformer` returns the tag transformer that is currently set, or `undefined`, so a new transformer can [compose with it](#composing-with-another-librarys-transformer).
 
 
 ### Using `setTagTransformer`
@@ -94,6 +95,27 @@ const { html } = await renderToString(`
   </html>
 `);
 ```
+
+#### Composing with another library's transformer
+
+A Stencil runtime holds one tag transformer, and each `setTagTransformer` call replaces the last one. Libraries built with [`externalRuntime: true`](../../../output-targets/main/standalone.md#externalruntime) share the application's copy of the runtime, so they also share its transformer.
+
+To keep a transformer that is already set, read it with `getTagTransformer` and pass on the tags yours doesn't handle:
+
+```js
+import { getTagTransformer, setTagTransformer } from '@component/library/dist/standalone';
+
+const previous = getTagTransformer();
+
+setTagTransformer((tag) => {
+  if (tag.startsWith('my-')) {
+    return tag.replace('my-', 'your-');
+  }
+  return previous ? previous(tag) : tag;
+});
+```
+
+`getTagTransformer` is exported from `@stencil/core`, the `loader-bundle` loader, the `standalone` index and `loader.js`, and the `ssr` module. The [`ssr-wasm` plugin](../../../output-targets/main/ssr-wasm.md) and the framework wrappers' `tag-transformer` files don't export it.
 
 ### Using `transformTag`
 

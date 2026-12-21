@@ -272,6 +272,6 @@ Compose multiple classes into a single constructor using factory functions.
 
 For detailed guidance on using `Mixin()` to compose behavior into a component, including when to write your own mixin factories versus reactive controllers and [using mixins from other Stencil libraries](../guides/patterns/mixins-and-controllers.md#use-mixins-from-other-stencil-libraries), see the [Mixins & Reactive Controllers](../guides/patterns/mixins-and-controllers.md) guide.
 
-### [**setTagTransformer()** and **transformTag()**](../guides/distribution/tag-name-clashes/tag-transformation.md): 
+### [**setTagTransformer()**, **getTagTransformer()** and **transformTag()**](../guides/distribution/tag-name-clashes/tag-transformation.md): 
 
 Manage tag name transformation at runtime. Refer to the [Tag Transformation](../guides/distribution/tag-name-clashes/tag-transformation.md) page for usage info.
